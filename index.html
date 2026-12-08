@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PBLアイデアラボ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+/* VOICE: 研究チームの道具。静かで上質、情報は詰めすぎない。
+   IDEA: 研究ノートと議事録。罫線、余白、記録が積み上がる感覚。
+   PICTURE: 左の深緑のサイドバーと、白い紙面に並ぶ記録。AI提案は読み物として組版する。
+   COLOUR and TYPE: 紙白・墨・深緑 #0f4c3a の1色。見出し Zen Kaku Gothic New、本文 Noto Sans JP。
+   LAYOUT: サイドバー＋紙面。860px以下は上部タブ、600px以下は1カラム。 */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6f6f3,#0e1312);--paper:light-dark(#ffffff,#151c1a);--ink:light-dark(#1c2321,#e6ebe8);--sub:light-dark(#5d6764,#9ba7a3);
+ --line:light-dark(#e3e6e2,#26302d);--soft:light-dark(#eef3f0,#1b2522);--g:light-dark(#0f4c3a,#7cc6ae);--gInk:light-dark(#ffffff,#0e1312);
+ --side:#0f3a2e;--sideInk:#dbe9e3;--sideSub:#9fbcb1;--warn:light-dark(#b3412f,#f08a78);--ok:light-dark(#1f7a4f,#7fd1a5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.75 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.disp{font-family:"Zen Kaku Gothic New","Noto Sans JP",sans-serif;font-weight:700;letter-spacing:.01em}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+/* sidebar */
+aside.side{background:var(--side);color:var(--sideInk);padding:26px 18px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:12px;align-items:center;padding:0 6px}
+.mark{width:34px;height:34px;flex:none}
+.brand b{display:block;font:700 17px/1.2 "Zen Kaku Gothic New",sans-serif;color:#fff}
+.brand small{font-size:12px;color:var(--sideSub)}
+nav.menu{display:flex;flex-direction:column;gap:2px}
+nav.menu button{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:var(--sideInk);padding:10px 12px;border-radius:8px;cursor:pointer;font-size:15px;text-align:left;min-height:44px}
+nav.menu button svg{width:19px;height:19px;flex:none;opacity:.8}
+nav.menu button:hover{background:rgba(255,255,255,.06)}
+nav.menu button[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
+nav.menu .cnt{margin-left:auto;font-size:12px;color:var(--sideSub);font-variant-numeric:tabular-nums}
+.me{margin-top:auto;border-top:1px solid rgba(255,255,255,.12);padding:16px 6px 0;display:flex;gap:10px;align-items:center}
+.me .av{background:#cfe3da;color:var(--side)}
+.me div{flex:1;font-size:13px;line-height:1.4}.me div span{color:var(--sideSub);display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:#8fd3b0;display:inline-block}.dot.off{background:#e0a060}
+.icon-btn{background:none;border:1px solid rgba(255,255,255,.2);color:var(--sideInk);border-radius:8px;width:36px;height:36px;display:grid;place-items:center;cursor:pointer}
+/* main */
+main{padding:34px clamp(18px,4vw,56px) 80px;max-width:1180px;width:100%}
+.demo{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:24px}
+.demo b{font-weight:700}
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.head h1{font-size:clamp(24px,3vw,30px);line-height:1.25;margin:0}
+.head p{margin:4px 0 0;color:var(--sub);font-size:14px}
+.view[hidden]{display:none}
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:12px;background:var(--paper);margin-bottom:24px}
+.stats div{padding:18px 22px;border-left:1px solid var(--line)}.stats div:first-child{border-left:0}
+.stats b{display:block;font:700 clamp(28px,3.4vw,36px)/1.1 "Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--sub)}
+h2{font-size:18px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+h2 .more{margin-left:auto;font:500 13px "Noto Sans JP";color:var(--g);background:none;border:0;cursor:pointer;padding:4px}
+label.l{display:block;font-size:13px;color:var(--sub);margin:14px 0 6px}
+textarea,input[type=text],input[type=search],input[type=password],input[type=url]{width:100%;font-size:16px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;transition:border-color .15s}
+textarea:focus,input:focus{border-color:var(--g);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--g) 15%,transparent)}
+textarea{min-height:112px;resize:vertical;line-height:1.7}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.btn{min-height:42px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--paper);font-weight:500;font-size:14.5px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .15s,border-color .15s}
+.btn:hover{border-color:var(--sub)}
+.btn.p{background:var(--g);border-color:var(--g);color:var(--gInk)}.btn.p:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.s{min-height:32px;padding:0 10px;font-size:13px;border-radius:6px}
+.btn.ghost{border-color:transparent;background:none;color:var(--sub)}.btn.ghost:hover{color:var(--ink);background:var(--soft)}
+.btn.danger{color:var(--warn)}
+.hint{font-size:12.5px;color:var(--sub)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:13px;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:3px 12px;min-height:30px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--g);border-color:var(--g);color:var(--gInk)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--soft);gap:2px;flex-wrap:wrap}
+.seg button{flex:1;white-space:nowrap;border:0;background:none;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:14px;color:var(--sub);min-height:38px}
+.seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08);font-weight:500}
+/* records */
+.recs{display:flex;flex-direction:column}
+.rec{display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+.rec:first-child{border-top:0}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:700 14px "Zen Kaku Gothic New",sans-serif;background:var(--soft);color:var(--g);flex:none}
+.rec p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.meta{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--sub);margin-top:6px}
+.tag{font-size:12px;border-radius:4px;padding:0 7px;background:var(--soft);color:var(--g)}
+.acts{display:flex;gap:4px;margin-left:auto}
+.empty{text-align:center;color:var(--sub);padding:36px 12px;font-size:14px}
+.empty svg{width:42px;height:42px;opacity:.5;display:block;margin:0 auto 8px}
+/* docs */
+.drop{border:1.5px dashed var(--line);border-radius:12px;padding:28px;text-align:center;background:var(--paper);transition:border-color .15s,background .15s;cursor:pointer}
+.drop.on{border-color:var(--g);background:var(--soft)}
+.drop svg{width:36px;height:36px;color:var(--g)}
+.drop b{display:block;margin-top:6px}
+.queue{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.q{display:flex;gap:10px;align-items:center;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.q .st{margin-left:auto;font-size:12.5px;color:var(--sub);white-space:nowrap}.q .st.ok{color:var(--ok)}.q .st.ng{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:500;color:var(--sub);font-size:12.5px}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.badge{font-size:12px;border-radius:4px;padding:1px 8px;white-space:nowrap;background:var(--soft);color:var(--sub)}
+.badge.ok{color:var(--ok)}.badge.ng{color:var(--warn)}
+/* propose */
+.steps{display:flex;gap:0;margin:4px 0 16px;list-style:none;padding:0;counter-reset:s}
+.steps li{flex:1;font-size:12.5px;color:var(--sub);position:relative;padding-top:18px}
+.steps li::before{content:"";position:absolute;top:5px;left:0;right:0;height:2px;background:var(--line)}
+.steps li::after{content:"";position:absolute;top:0;left:0;width:12px;height:12px;border-radius:50%;background:var(--paper);border:2px solid var(--line)}
+.steps li.on{color:var(--ink)}.steps li.on::after{border-color:var(--g);animation:pulse 1.2s infinite}
+.steps li.done{color:var(--ink)}.steps li.done::before{background:var(--g)}.steps li.done::after{background:var(--g);border-color:var(--g)}
+@keyframes pulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--g) 18%,transparent)}}
+.reader{font-size:15.5px;line-height:1.9;max-width:68ch}
+.reader h3{font-size:18px;margin:26px 0 8px;padding-top:14px;border-top:1px solid var(--line)}.reader h3:first-child{margin-top:0;border-top:0;padding-top:0}
+.reader p{margin:0 0 10px}.reader ul,.reader ol{margin:0 0 12px;padding-inline-start:1.3em}.reader li{margin:2px 0}
+.reader b{font-weight:700}
+.cursor::after{content:"▍";color:var(--g);animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:0}}
+.hist{display:flex;flex-direction:column}
+.hist button.h{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 6px;cursor:pointer;border-radius:0}
+.hist button.h:first-child{border-top:0}
+.hist button.h:hover{background:var(--soft)}
+.hist button.h[aria-current=true]{background:var(--soft);box-shadow:inset 3px 0 0 var(--g)}
+.hist b{display:block;font-weight:500;font-size:14.5px;line-height:1.5}
+.hist span{font-size:12.5px;color:var(--sub)}
+/* dialog & toast */
+.scrim{position:fixed;inset:0;background:rgba(10,20,16,.45);display:grid;place-items:center;padding:16px;z-index:20}
+.scrim[hidden]{display:none}
+.dlg{background:var(--paper);border-radius:14px;max-width:520px;width:100%;padding:26px;box-shadow:0 20px 60px rgba(0,0,0,.25);max-height:92vh;overflow:auto}
+.dlg h2{font-size:20px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:10px;font-size:14px;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:90vw}
+.toast[hidden]{display:none}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rot .8s linear infinite;display:inline-block}@keyframes rot{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.grid2.ai{grid-template-columns:minmax(300px,1fr) minmax(0,1.55fr)}
+@media(max-width:1000px){.grid2,.grid2.ai{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}aside.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:14px 16px;gap:10px}
+ nav.menu{flex-direction:row;overflow-x:auto;width:100%;order:3}nav.menu button{width:auto;flex:none;padding:8px 12px}nav.menu .cnt{display:none}
+ .me{margin:0 0 0 auto;border:0;padding:0}.me div{display:none}}
+@media(max-width:600px){.stats{grid-template-columns:minmax(0,1fr)}.stats div{border-left:0;border-top:1px solid var(--line)}.stats div:first-child{border-top:0}
+ .paper{padding:18px 16px}.docs-t thead{display:none}.docs-t tr{display:grid;grid-template-columns:1fr auto;padding:8px 0;border-bottom:1px solid var(--line)}.docs-t td{border:0;padding:2px 0}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+ <div class="brand">
+  <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#1f5c48"/><path d="M11 22c0-4 2.5-6.5 6-6.5s6 2.5 6 6.5" fill="none" stroke="#cfe3da" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="11" r="3" fill="#cfe3da"/><path d="M8 26h18" stroke="#8fd3b0" stroke-width="2" stroke-linecap="round"/></svg>
+  <div><b>PBLアイデアラボ</b><small>第一興商 × PBL</small></div>
+ </div>
+ <nav class="menu" aria-label="メニュー">
+  <button data-v="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>ホーム</button>
+  <button data-v="ideas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>アイデア<span class="cnt" id="cIdeas"></span></button>
+  <button data-v="docs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>資料<span class="cnt" id="cDocs"></span></button>
+  <button data-v="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg>AI提案<span class="cnt" id="cProps"></span></button>
+ </nav>
+ <div class="me">
+  <span class="av" id="meAv">?</span>
+  <div><b id="meName">未設定</b><span><i class="dot off" id="conDot"></i><em id="conTxt" style="font-style:normal">デモ表示</em></span></div>
+  <button class="icon-btn" id="openSet" aria-label="設定"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></button>
+ </div>
+</aside>
+
+<main>
+ <div class="demo" id="demoBar"><b>デモ表示中</b><span style="flex:1 1 260px">サンプルデータで動いています。Difyにつなぐと、チーム全員のデータに切り替わります。</span><button class="btn s p" id="demoSet">Difyに接続する</button></div>
+
+ <!-- HOME -->
+ <section class="view" id="v-home">
+  <div class="head"><div><h1 id="hello">こんにちは</h1><p>チームの記録と、AIからの提案をここで共有します。</p></div><button class="btn" id="refresh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8M20 3v5h-5"/></svg>最新にする</button></div>
+  <div class="stats"><div><b id="sIdeas">0</b><span>アイデア</span></div><div><b id="sDocs">0</b><span>共有資料</span></div><div><b id="sProps">0</b><span>AI提案</span></div></div>
+  <div class="grid2">
+   <div>
+    <form class="paper" id="quick"><h2>アイデアを記録する</h2><textarea id="qText" placeholder="思いついたことを、そのまま書いてください" aria-label="アイデア"></textarea><div class="row"><input type="text" id="qTags" placeholder="タグ（カンマ区切り）" aria-label="タグ" style="flex:1 1 200px"><button class="btn p" id="qBtn">記録する</button></div><p class="hint" style="margin:8px 0 0">Ctrl＋Enter でも記録できます</p></form>
+    <div class="paper" style="margin-top:24px"><h2>最近のアイデア<button class="more" data-go="ideas">すべて見る</button></h2><div class="recs" id="homeIdeas"></div></div>
+   </div>
+   <div class="paper"><h2>最新の提案<button class="more" data-go="ai">提案を作る</button></h2><div id="homeProp"></div></div>
+  </div>
+ </section>
+
+ <!-- IDEAS -->
+ <section class="view" id="v-ideas" hidden>
+  <div class="head"><div><h1>アイデア</h1><p>メンバー全員の記録です。気になるものから提案を作れます。</p></div></div>
+  <div class="grid2">
+   <div class="paper">
+    <div class="row" style="margin-top:0"><input type="search" id="iq" placeholder="キーワードで探す" aria-label="アイデアを検索" style="flex:1 1 220px"></div>
+    <div class="chips" id="tagBar" style="margin-top:12px"></div>
+    <div class="recs" id="ideaList" style="margin-top:6px"></div>
+   </div>
+   <form class="paper" id="ideaForm"><h2>新しいアイデア</h2>
+    <label class="l" for="iText">内容</label><textarea id="iText" placeholder="例：朝礼型(D)をオンライン授業の冒頭で試す。イントロクイズは最近の曲にすると20代の参加が増えるのでは"></textarea>
+    <label class="l" for="iTags">タグ</label><input type="text" id="iTags" placeholder="例：20代, 計測, パッケージD">
+    <div class="chips" id="tagHints" style="margin-top:8px"></div>
+    <div class="row"><button class="btn p" id="iBtn">記録する</button></div>
+   </form>
+  </div>
+ </section>
+
+ <!-- DOCS -->
+ <section class="view" id="v-docs" hidden>
+  <div class="head"><div><h1>資料</h1><p>CSV・Excel・Word・PowerPoint・PDF・テキストを共有の資料庫に登録します。AIは提案のたびに関連箇所を探して読みます。</p></div></div>
+  <div class="paper">
+   <label class="drop" id="drop" for="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><b>ファイルをここに置くか、クリックして選ぶ</b><span class="hint">.csv .xlsx .xls .docx .pptx .pdf .txt .md .html／1ファイル15MBまで</span></label>
+   <input type="file" id="file" multiple accept=".csv,.xlsx,.xls,.docx,.pptx,.pdf,.txt,.md,.markdown,.html,.htm" hidden>
+   <div class="queue" id="queue"></div>
+  </div>
+  <div class="paper" style="margin-top:24px"><h2>登録済みの資料<button class="more" id="docRefresh">更新</button></h2><table class="docs-t"><thead><tr><th>名前</th><th>状態</th><th style="text-align:right">文字数</th><th style="text-align:right">登録日</th></tr></thead><tbody id="docList"></tbody></table></div>
+ </section>
+
+ <!-- AI -->
+ <section class="view" id="v-ai" hidden>
+  <div class="head"><div><h1>AI提案</h1><p>アイデアと資料を材料に、AIが組み合わせ案や方針を考えます。結果は自動で履歴に残ります。</p></div></div>
+  <div class="grid2 ai">
+   <div>
+    <div class="paper">
+     <div class="seg" id="modes" role="group" aria-label="提案の種類"><button data-m="combo" aria-pressed="true">組み合わせ案</button><button data-m="policy" aria-pressed="false">活動方針</button><button data-m="free" aria-pressed="false">自由に質問</button></div>
+     <label class="l" for="focus" id="focusL">条件（任意）</label>
+     <textarea id="focus" placeholder="例：初対面の大学1年生20人、60分、歌うのが苦手な人が多い"></textarea>
+     <div class="row"><button class="btn p" id="gen">提案を作る</button><button class="btn ghost" id="stop" hidden>中止</button></div>
+    </div>
+    <div class="paper" style="margin-top:24px"><h2>提案の履歴</h2><div class="hist" id="hist"></div></div>
+   </div>
+   <article class="paper" id="readerBox" aria-live="polite">
+    <ol class="steps" id="steps" hidden><li>アイデア</li><li>資料検索</li><li>AIが作成</li><li>保存</li></ol>
+    <div class="meta" id="rMeta" style="margin:0 0 10px"></div>
+    <div class="reader" id="reader"></div>
+    <div class="row" id="rActs" hidden><button class="btn s" id="copy">本文をコピー</button><button class="btn s ghost danger" id="delProp">この提案を削除</button></div>
+   </article>
+  </div>
+ </section>
+</main>
+</div>
+
+<div class="scrim" id="setDlg" hidden>
+ <form class="dlg" id="setForm" role="dialog" aria-modal="true" aria-labelledby="setH">
+  <h2 id="setH">接続の設定</h2>
+  <p class="hint" style="margin-top:-6px">入力内容はこのブラウザだけに保存されます。設定方法は手順書を見てください。</p>
+  <label class="l" for="fName">あなたの名前（表示用）</label><input type="text" id="fName" maxlength="40" required>
+  <label class="l" for="fBase">Dify API のURL</label><input type="url" id="fBase" placeholder="https://api.dify.ai/v1">
+  <label class="l" for="fKey">アプリのAPIキー（app- で始まる）</label><input type="password" id="fKey" autocomplete="off">
+  <label class="l" for="fPass">チームの合言葉</label><input type="password" id="fPass" autocomplete="off">
+  <p class="hint" id="setMsg"></p>
+  <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" id="setDemo">デモに戻す</button><button type="button" class="btn" id="setCancel">閉じる</button><button class="btn p" id="setSave">保存して接続</button></div>
+ </form>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem('pbl.'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('pbl.'+k,JSON.stringify(v))}catch(e){}}};
+const CFG=Object.assign({base:'',key:''},window.PBL_CONFIG||{},store.get('cfg')||{});
+const S={ideas:[],ideasMore:false,docs:[],props:[],tag:null,mode:'combo',cur:null,busy:false};
+const live=()=>!!(CFG.base&&CFG.key&&CFG.pass);
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)}
+const initial=n=>(n||'?').trim().slice(0,1);
+const ago=s=>{if(!s)return'';const d=new Date(String(s).replace(' ','T')+(/[+Z]/.test(s)?'':'+09:00'));if(isNaN(d))return esc(s);const m=(Date.now()-d)/6e4;return m<1?'たった今':m<60?Math.floor(m)+'分前':m<1440?Math.floor(m/60)+'時間前':m<10080?Math.floor(m/1440)+'日前':d.toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'})};
+
+/* ---------- Dify API ---------- */
+const user=()=>'pbl-'+(CFG.name||'member');
+async function run(inputs,{stream=false,onEvent,signal}={}){
+ const body={inputs:{passcode:CFG.pass,author:CFG.name||'',text:'',tags:'',mode:'combo',page:1,...inputs},response_mode:stream?'streaming':'blocking',user:user()};
+ const r=await fetch(CFG.base.replace(/\/$/,'')+'/workflows/run',{method:'POST',headers:{'Authorization':'Bearer '+CFG.key,'Content-Type':'application/json'},body:JSON.stringify(body),signal});
+ if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}throw Error(r.status===401?'APIキーが正しくありません':m||('接続エラー（'+r.status+'）'))}
+ if(!stream){const j=await r.json();return out(j.data)}
+ const rd=r.body.getReader(),dec=new TextDecoder();let buf='',fin=null;
+ for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n\n'))>=0){const chunk=buf.slice(0,i);buf=buf.slice(i+2);for(const line of chunk.split('\n')){if(!line.startsWith('data:'))continue;let ev;try{ev=JSON.parse(line.slice(5))}catch(e){continue}if(ev.event==='workflow_finished')fin=ev.data;else if(ev.event==='error')throw Error(ev.message||'エラーが発生しました');onEvent&&onEvent(ev)}}}
+ if(!fin)throw Error('応答が途中で切れました');return out(fin);
+}
+function out(d){if(!d)throw Error('応答がありません');if(d.status&&d.status!=='succeeded')throw Error(d.error||'ワークフローが失敗しました');const o=d.outputs||{};if(o.result&&/^\s*\{/.test(o.result)&&!o.title){const j=JSON.parse(o.result);if(j.ok===false)throw Error(j.error||('処理に失敗しました（'+(j.status||'?')+'）'+(j.detail?' '+String(j.detail).slice(0,120):'')));return j}return o}
+async function upload(file){const fd=new FormData();fd.append('file',file);fd.append('user',user());const r=await fetch(CFG.base.replace(/\/$/,'')+'/files/upload',{method:'POST',headers:{'Authorization':'Bearer '+CFG.key},body:fd});if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}throw Error(m||'アップロード失敗（'+r.status+'）')}return (await r.json()).id}
+
+/* ---------- demo data ---------- */
+const DEMO={ideas:[
+ {id:'d1',text:'朝礼型(D)をオンライン授業の冒頭5分で試したい。イントロクイズは最近の曲にすると20代の参加が増えるのでは',author:'佐藤',tags:['20代','パッケージD'],at:'2026-12-06 18:20'},
+ {id:'d2',text:'はなまる採点(54)を使えば点数の序列化を避けられる。歌が苦手な人向けの入り口として検証したい',author:'鈴木',tags:['心理的安全性'],at:'2026-12-05 21:02'},
+ {id:'d3',text:'盆踊り(18)は意外性があって20代にウケそう。心拍同期を測る区間にちょうどいい',author:'高橋',tags:['計測','20代'],at:'2026-12-04 13:45'},
+ {id:'d4',text:'リモートセッション(85)で2拠点のゼミを同時につないで、拠点間の会話量を比べられないか',author:'田中',tags:['S5','計測'],at:'2026-12-02 10:12'}],
+ docs:[{id:'x1',name:'freedam_life_contents.csv',status:'completed',words:12178,created_at:1764900000},{id:'x2',name:'DKエルダーシステム_チームビルディング基盤_報告書.pdf',status:'completed',words:31840,created_at:1764900500}],
+ props:[{id:'p1',title:'組み合わせ案：初対面の大学1年生20人、60分',mode:'combo',author:'佐藤',at:'2026-12-06 19:00',focus:'初対面の大学1年生20人、60分',text:'## 案1　歌わないスタートの60分\n- **対象と場面**：初対面の大学1年生20人（4チーム）、授業1コマ\n- **使うコンテンツ**：顔じゃんけん(41) 5分 → イントロクイズ(39・易) 10分 → ボディ☆ドラム(26) 15分 → はなまる採点(54) 20分 → ネイチャーサウンド(61) 5分\n- **狙い**：歌の心理的コストを下げ、点数を出さずに達成感をつくる\n- **測る指標**：発話ターン数、参加均等度、主観的一体感（直後）\n- **元にしたアイデア**：佐藤「朝礼型をオンライン授業の冒頭で」、鈴木「はなまる採点で序列化を避ける」\n\n## まず試すなら\n- 案1。準備が最も軽く、計測の練習にもなるため。\n\n（デモ用のサンプル提案です）'}]};
+
+/* ---------- data load ---------- */
+async function load(){
+ if(!live()){S.ideas=DEMO.ideas.slice();S.docs=DEMO.docs.slice();S.props=DEMO.props.slice();render();return}
+ try{const j=await run({action:'list',page:1});let ideas=j.ideas||[],more=!!j.ideas_has_more,pg=1;while(more&&pg<5){pg++;const k=await run({action:'list',page:pg});ideas=ideas.concat(k.ideas||[]);more=!!k.ideas_has_more}S.ideas=ideas.reverse();S.ideasMore=more;S.docs=j.docs||[];S.props=(j.proposals||[]).reverse();setCon(true);render()}
+ catch(e){setCon(false,e.message);toast(e.message)}
+}
+function setCon(ok,msg){$('#conDot').classList.toggle('off',!ok);$('#conTxt').textContent=live()?(ok?'Difyに接続中':'接続エラー'):'デモ表示';$('#demoBar').hidden=live();if(msg)$('#conTxt').title=msg}
+
+/* ---------- render ---------- */
+const MODE={combo:'組み合わせ案',policy:'活動方針',free:'質問'};
+function ideaRow(i,full){return '<div class="rec"><span class="av" aria-hidden="true">'+esc(initial(i.author))+'</span><div><p>'+esc(i.text)+'</p><div class="meta">'+(i.tags||[]).map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'<span>'+esc(i.author)+'・'+ago(i.at)+'</span>'+(full?'<span class="acts"><button class="btn s ghost" data-seed="'+esc(i.id)+'">ここから提案</button><button class="btn s ghost danger" data-del="'+esc(i.id)+'">削除</button></span>':'')+'</div></div></div>'}
+const EMPTY=(t)=>'<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 5h16v14H4z"/><path d="M4 9h16M9 13h6"/></svg>'+t+'</div>';
+function md(t){let h=esc(t).split('\n').map(l=>/^#{1,4} /.test(l)?'<h3>'+l.replace(/^#+ /,'')+'</h3>':/^\s*([-*・])\s/.test(l)?'<li>'+l.replace(/^\s*[-*・]\s/,'')+'</li>':/^\s*\d+[.)] /.test(l)?'<li class="o">'+l.replace(/^\s*\d+[.)] /,'')+'</li>':l.trim()?'<p>'+l+'</p>':'').join('');return h.replace(/(<li>.*?<\/li>)+/g,'<ul>$&</ul>').replace(/(<li class="o">.*?<\/li>)+/g,'<ol>$&</ol>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}
+function render(){
+ const n=CFG.name||'ゲスト';$('#meName').textContent=n;$('#meAv').textContent=initial(n);
+ const h=new Date().getHours();$('#hello').textContent=(h<11?'おはようございます':h<18?'こんにちは':'こんばんは')+'、'+n+'さん';
+ $('#sIdeas').textContent=S.ideas.length+(S.ideasMore?'+':'');$('#sDocs').textContent=S.docs.length;$('#sProps').textContent=S.props.length;
+ $('#cIdeas').textContent=S.ideas.length||'';$('#cDocs').textContent=S.docs.length||'';$('#cProps').textContent=S.props.length||'';
+ $('#homeIdeas').innerHTML=S.ideas.length?S.ideas.slice(0,4).map(i=>ideaRow(i,false)).join(''):EMPTY('まだアイデアがありません');
+ const p=S.props[0];$('#homeProp').innerHTML=p?'<div class="meta" style="margin:0 0 8px"><span class="tag">'+esc(MODE[p.mode]||'')+'</span><span>'+esc(p.author)+'・'+ago(p.at)+'</span></div><h3 class="disp" style="font-size:17px;margin:0 0 8px">'+esc(p.title)+'</h3><div class="reader" style="max-height:340px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent)">'+md(p.text)+'</div><button class="btn s" data-open="'+esc(p.id)+'" style="margin-top:8px">続きを読む</button>':EMPTY('まだ提案がありません');
+ const tags=[...new Set(S.ideas.flatMap(i=>i.tags||[]))];
+ $('#tagBar').innerHTML=tags.length?['<button class="chip" data-tag="" aria-pressed="'+!S.tag+'">すべて</button>'].concat(tags.map(t=>'<button class="chip" data-tag="'+esc(t)+'" aria-pressed="'+(S.tag===t)+'">'+esc(t)+'</button>')).join(''):'';
+ $('#tagHints').innerHTML=tags.slice(0,10).map(t=>'<button type="button" class="chip" data-add="'+esc(t)+'">＋ '+esc(t)+'</button>').join('');
+ const q=$('#iq').value.trim().toLowerCase();const list=S.ideas.filter(i=>(!S.tag||(i.tags||[]).includes(S.tag))&&(!q||(i.text+' '+i.author+' '+(i.tags||[]).join(' ')).toLowerCase().includes(q)));
+ $('#ideaList').innerHTML=list.length?list.map(i=>ideaRow(i,true)).join(''):EMPTY(S.ideas.length?'条件に合うアイデアがありません':'まだアイデアがありません。右の欄から最初の1件をどうぞ');
+ const ST={completed:['登録済み','ok'],indexing:['処理中',''],waiting:['待機中',''],parsing:['解析中',''],splitting:['分割中',''],error:['エラー','ng'],paused:['停止','ng']};
+ $('#docList').innerHTML=S.docs.length?S.docs.map(d=>{const s=ST[d.status]||[d.status||'—',''];return '<tr><td>'+esc(d.name)+'</td><td><span class="badge '+s[1]+'">'+esc(s[0])+'</span></td><td class="num">'+(d.words!=null?Number(d.words).toLocaleString():'—')+'</td><td class="num">'+(d.created_at?new Date(d.created_at*1000).toLocaleDateString('ja-JP'):'—')+'</td></tr>'}).join(''):'<tr><td colspan="4">'+EMPTY('まだ資料がありません')+'</td></tr>';
+ $('#hist').innerHTML=S.props.length?S.props.map(p=>'<button class="h" data-open="'+esc(p.id)+'" aria-current="'+(S.cur&&S.cur.id===p.id)+'"><b>'+esc(p.title)+'</b><span>'+esc(MODE[p.mode]||'')+'・'+esc(p.author)+'・'+ago(p.at)+'</span></button>').join(''):EMPTY('まだ提案がありません');
+ if(!S.busy)showProp(S.cur&&S.props.find(x=>x.id===S.cur.id)||null,true);
+}
+function showProp(p,quiet){S.cur=p;$('#steps').hidden=true;if(!p){$('#rMeta').innerHTML='';$('#reader').innerHTML=EMPTY('左で種類を選んで「提案を作る」を押すと、ここに表示されます');$('#rActs').hidden=true;return}
+ $('#rMeta').innerHTML='<span class="tag">'+esc(MODE[p.mode]||'')+'</span><span>'+esc(p.author)+'・'+ago(p.at)+'</span>'+(p.focus?'<span>条件：'+esc(p.focus)+'</span>':'');$('#reader').innerHTML='<h3>'+esc(p.title)+'</h3>'+md(p.text);$('#rActs').hidden=false;$('#delProp').hidden=!p.id;
+ if(!quiet)$$('#hist .h').forEach(b=>b.setAttribute('aria-current',b.dataset.open===p.id))}
+
+/* ---------- navigation ---------- */
+function go(v){$$('nav.menu button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);window.scrollTo({top:0})}
+$$('nav.menu button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(['home','ideas','docs','ai'].includes(v))go(v)});
+
+/* ---------- actions ---------- */
+async function postIdea(text,tags,btn){
+ text=text.trim();if(!text)return false;btn.disabled=true;const old=btn.innerHTML;btn.innerHTML='<span class="spin"></span>記録中';
+ try{const tagList=tags.split(/[,、]/).map(s=>s.trim()).filter(Boolean);
+  if(live())await run({action:'post_idea',text,tags:tagList.join(',')});else S.ideas.unshift({id:'d'+Date.now(),text,author:CFG.name||'ゲスト',tags:tagList,at:new Date().toISOString()});
+  toast('アイデアを記録しました');if(live())await load();else render();return true}
+ catch(e){toast(e.message);return false}finally{btn.disabled=false;btn.innerHTML=old}}
+$('#quick').onsubmit=async e=>{e.preventDefault();if(await postIdea($('#qText').value,$('#qTags').value,$('#qBtn'))){$('#qText').value='';$('#qTags').value=''}};
+$('#ideaForm').onsubmit=async e=>{e.preventDefault();if(await postIdea($('#iText').value,$('#iTags').value,$('#iBtn'))){$('#iText').value='';$('#iTags').value=''}};
+for(const [t,f] of [['#qText','#quick'],['#iText','#ideaForm']])$(t).addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$(f).requestSubmit()}});
+$('#iq').oninput=render;$('#refresh').onclick=()=>load();$('#docRefresh').onclick=()=>load();
+
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('[data-tag],[data-add],[data-seed],[data-del],[data-open],[data-go],[data-m]');if(!t)return;
+ if(t.dataset.tag!==undefined){S.tag=t.dataset.tag||null;render()}
+ else if(t.dataset.add){const v=$('#iTags').value.split(/[,、]/).map(s=>s.trim()).filter(Boolean);if(!v.includes(t.dataset.add))v.push(t.dataset.add);$('#iTags').value=v.join(', ')}
+ else if(t.dataset.go)go(t.dataset.go);
+ else if(t.dataset.m)setMode(t.dataset.m);
+ else if(t.dataset.seed){const i=S.ideas.find(x=>x.id===t.dataset.seed);if(i){setMode('combo');$('#focus').value='このアイデアを起点に：'+i.text;go('ai');$('#focus').focus()}}
+ else if(t.dataset.open){const p=S.props.find(x=>x.id===t.dataset.open);if(p){go('ai');showProp(p)}}
+ else if(t.dataset.del){if(!t.dataset.armed){t.dataset.armed=1;t.textContent='本当に削除';setTimeout(()=>{if(t.isConnected){delete t.dataset.armed;t.textContent='削除'}},4000);return}
+  try{if(live()){await run({action:'delete',text:t.dataset.del,tags:'idea'});await load()}else{S.ideas=S.ideas.filter(x=>x.id!==t.dataset.del);render()}toast('削除しました')}catch(err){toast(err.message)}}
+});
+function setMode(m){S.mode=m;$$('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('#focusL').textContent=m==='free'?'質問（必須）':'条件（任意）';$('#focus').placeholder=m==='free'?'例：計測機器を揃えるまでの間、主観アンケートだけで何が言えるか':m==='policy'?'例：年明けの中間発表までに何を優先すべきか':'例：初対面の大学1年生20人、60分、歌うのが苦手な人が多い'}
+
+/* ---------- propose ---------- */
+let ctrl=null;
+const STEP={q_ideas:0,q_ret:1,q_build:1,q_llm:2,q_pack:3,q_save:3};
+function step(n){$$('#steps li').forEach((li,i)=>{li.className=i<n?'done':i===n?'on':''})}
+$('#gen').onclick=async()=>{
+ const focus=$('#focus').value.trim();if(S.mode==='free'&&!focus){toast('質問を入力してください');$('#focus').focus();return}
+ S.busy=true;$('#gen').disabled=true;$('#stop').hidden=false;$('#steps').hidden=false;step(0);$('#rActs').hidden=true;
+ $('#rMeta').innerHTML='<span class="tag">'+esc(MODE[S.mode])+'</span><span>作成中…</span>';$('#reader').innerHTML='<p class="cursor"></p>';
+ let text='';ctrl=new AbortController();
+ try{
+  let res;
+  if(live()){res=await run({action:'propose',mode:S.mode,text:focus},{stream:true,signal:ctrl.signal,onEvent:ev=>{if(ev.event==='node_started'&&ev.data&&ev.data.node_id in STEP)step(STEP[ev.data.node_id]);if(ev.event==='text_chunk'&&ev.data){text+=ev.data.text||'';step(2);$('#reader').innerHTML=md(text);$('#reader').lastElementChild?.classList.add('cursor')}}})}
+  else{const demo=DEMO.props[0].text;for(let i=0;i<4;i++){step(i);await new Promise(r=>setTimeout(r,i===2?200:500));if(ctrl.signal.aborted)throw Error('中止しました')}for(let k=0;k<demo.length;k+=6){text=demo.slice(0,k+6);$('#reader').innerHTML=md(text);$('#reader').lastElementChild?.classList.add('cursor');await new Promise(r=>setTimeout(r,12));if(ctrl.signal.aborted)throw Error('中止しました')}res={result:demo,title:MODE[S.mode]+(focus?'：'+focus.slice(0,30):'')}}
+  step(4);const p={id:'',title:res.title||MODE[S.mode],mode:S.mode,author:CFG.name||'ゲスト',at:new Date().toISOString(),focus,text:res.result||text};
+  S.busy=false;showProp(p);
+  if(live()){if(Number(res.saved)>=200&&Number(res.saved)<300){toast('提案を作成し、履歴に保存しました');await load();const np=S.props.find(x=>x.text===p.text);if(np)showProp(np)}else toast('提案は表示しましたが、履歴への保存に失敗しました')}
+  else{p.id='d'+Date.now();S.props.unshift(p);render();showProp(p);toast('（デモ）提案を作成しました')}
+ }catch(e){S.busy=false;$('#steps').hidden=true;toast(e.name==='AbortError'?'中止しました':e.message);if(text){$('#reader').innerHTML=md(text)}else showProp(S.cur)}
+ finally{S.busy=false;$('#gen').disabled=false;$('#stop').hidden=true;ctrl=null}
+};
+$('#stop').onclick=()=>ctrl&&ctrl.abort();
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText((S.cur&&S.cur.text)||'');toast('コピーしました')}catch(e){toast('コピーできませんでした')}};
+$('#delProp').onclick=async e=>{const b=e.currentTarget;if(!S.cur||!S.cur.id)return;if(!b.dataset.armed){b.dataset.armed=1;b.textContent='本当に削除する';setTimeout(()=>{delete b.dataset.armed;b.textContent='この提案を削除'},4000);return}
+ try{if(live())await run({action:'delete',text:S.cur.id,tags:'proposal'});S.props=S.props.filter(x=>x.id!==S.cur.id);S.cur=null;render();toast('削除しました');if(live())load()}catch(err){toast(err.message)}};
+
+/* ---------- upload ---------- */
+const OKEXT=['csv','xlsx','xls','docx','pptx','pdf','txt','md','markdown','html','htm'];
+async function addFiles(files){
+ for(const f of files){const ext=(f.name.split('.').pop()||'').toLowerCase();const row=document.createElement('div');row.className='q';row.innerHTML='<span>'+esc(f.name)+'</span><span class="st"><span class="spin"></span> 送信中</span>';$('#queue').prepend(row);const st=row.querySelector('.st');
+  try{if(!OKEXT.includes(ext))throw Error(ext==='doc'||ext==='ppt'?'旧形式です（.docx/.pptxで保存し直してください）':'この形式は登録できません');if(f.size>15*1024*1024)throw Error('15MBを超えています');
+   if(live()){const id=await upload(f);st.innerHTML='<span class="spin"></span> 登録中';await run({action:'upload',doc:{type:'document',transfer_method:'local_file',upload_file_id:id}})}
+   else{await new Promise(r=>setTimeout(r,700));S.docs.unshift({id:'x'+Date.now(),name:f.name,status:'indexing',words:null,created_at:Date.now()/1000})}
+   st.className='st ok';st.textContent='登録しました（AIが読めるまで数分かかります）'}
+  catch(e){st.className='st ng';st.textContent=e.message}}
+ if(live())load();else render();
+}
+$('#file').onchange=()=>{addFiles([...$('#file').files]);$('#file').value=''};
+const drop=$('#drop');['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('on')}));['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.remove('on')}));drop.addEventListener('drop',e=>addFiles([...e.dataTransfer.files]));
+
+/* ---------- settings ---------- */
+function openSet(){$('#fName').value=CFG.name||'';$('#fBase').value=CFG.base||'https://api.dify.ai/v1';$('#fKey').value=CFG.key||'';$('#fPass').value=CFG.pass||'';$('#setMsg').textContent='';$('#setDlg').hidden=false;$('#fName').focus()}
+$('#openSet').onclick=openSet;$('#demoSet').onclick=openSet;$('#setCancel').onclick=()=>$('#setDlg').hidden=true;
+$('#setDlg').addEventListener('keydown',e=>{if(e.key==='Escape')$('#setDlg').hidden=true});
+$('#setDemo').onclick=()=>{Object.assign(CFG,{key:'',pass:''});store.set('cfg',{name:CFG.name});$('#setDlg').hidden=true;setCon(false);load()};
+$('#setForm').onsubmit=async e=>{e.preventDefault();const prev={...CFG};Object.assign(CFG,{name:$('#fName').value.trim(),base:$('#fBase').value.trim(),key:$('#fKey').value.trim(),pass:$('#fPass').value});
+ if(!live()){store.set('cfg',{name:CFG.name});$('#setDlg').hidden=true;render();return}
+ $('#setSave').disabled=true;$('#setMsg').textContent='接続を確認しています…';
+ try{await run({action:'list'});store.set('cfg',{name:CFG.name,base:CFG.base,key:CFG.key,pass:CFG.pass});$('#setDlg').hidden=true;toast('Difyに接続しました');await load()}
+ catch(err){Object.assign(CFG,prev);$('#setMsg').textContent='接続できませんでした：'+err.message}finally{$('#setSave').disabled=false}};
+
+/* ---------- boot ---------- */
+setMode('combo');setCon(false);
+const v0=location.hash.slice(1);go(['home','ideas','docs','ai'].includes(v0)?v0:'home');
+load();
+setInterval(()=>{if(live()&&!document.hidden&&!S.busy)load()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&live()&&!S.busy)load()});
+}
+</script>
+</body>
+</html>
